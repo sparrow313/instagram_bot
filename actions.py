@@ -4,6 +4,7 @@ Instagram actions: block, follow, etc.
 
 import time
 import random
+import re
 from playwright.sync_api import Page
 from config import DELAY_MIN, DELAY_MAX
 
@@ -97,20 +98,21 @@ def follow_user(page: Page, username: str) -> str:
             print(f"  [!] {username} - profile not found")
             return "not_found"
 
-        # Look for Follow button (it's a <button> with _aade div inside)
-        follow_btn = page.locator("button:has(div._aade)").first
+        # Look for Follow/Following/Requested button in the profile header
+        # The _aade div contains the button text. Filter to only match exact action words.
+        follow_div = page.locator("div._aade").filter(has_text=re.compile(r"^(Follow|Following|Requested)$")).first
 
         try:
-            follow_btn.wait_for(state="visible", timeout=10000)
+            follow_div.wait_for(state="visible", timeout=10000)
         except Exception:
             print(f"  [?] {username} - could not find follow button (page may not have loaded)")
             page.screenshot(path=f"screenshots/no_btn_{username}.png")
             return "error"
 
-        btn_text = follow_btn.locator("div._aade").inner_text().strip()
+        btn_text = follow_div.inner_text().strip()
 
         if btn_text == "Follow":
-            follow_btn.click()
+            follow_div.click()
             page.wait_for_timeout(2000)
             print(f"  [+] {username} - followed")
             return "followed"
