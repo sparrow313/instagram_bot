@@ -17,4 +17,4 @@ DELAY_MIN = 4
 DELAY_MAX = 9
 
 # How many accounts to process per run (stay safe)
-BATCH_SIZE = 20
+BATCH_SIZE = 2

@@ -20,15 +20,20 @@ from logger import log_action, get_processed_usernames
 def load_usernames() -> pd.DataFrame:
     """Load usernames from Excel file."""
     df = pd.read_excel(USERNAMES_FILE)
-    # Add status column if it doesn't exist
+    # Add columns if they don't exist
     if "status" not in df.columns:
         df["status"] = ""
+    if "blocked" not in df.columns:
+        df["blocked"] = ""
     return df
 
 
-def mark_status(df: pd.DataFrame, username: str, status: str):
-    """Mark a username's status in the DataFrame."""
-    df.loc[df["username"] == username, "status"] = status
+def mark_status(df: pd.DataFrame, username: str, action: str, status: str):
+    """Mark a username's status in the appropriate column."""
+    if action == "block":
+        df.loc[df["username"] == username, "blocked"] = status
+    else:
+        df.loc[df["username"] == username, "status"] = status
 
 
 def save_excel(df: pd.DataFrame):
@@ -67,8 +72,12 @@ def run_automation(action: str = "block"):
     """Main automation loop: load usernames, process each one."""
     df = load_usernames()
 
-    # Filter out already-processed usernames (status column is not empty)
-    remaining_df = df[(df["status"].isna()) | (df["status"] == "")]
+    # Filter based on action — check the appropriate column
+    if action == "block":
+        remaining_df = df[(df["blocked"].isna()) | (df["blocked"] == "")]
+    else:
+        remaining_df = df[(df["status"].isna()) | (df["status"] == "")]
+
     remaining = remaining_df["username"].tolist()
 
     if not remaining:
@@ -97,8 +106,8 @@ def run_automation(action: str = "block"):
             else:
                 status = follow_user(page, username)
 
-            # Mark status in Excel sheet
-            mark_status(df, username, status)
+            # Mark status in the appropriate Excel column
+            mark_status(df, username, action, status)
 
             # Also log to CSV
             log_action(username, action, status)

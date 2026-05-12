@@ -36,13 +36,15 @@ def block_user(page: Page, username: str) -> str:
             print(f"  [!] {username} - profile not found")
             return "not_found"
 
-        # Click the three-dot menu (more options)
-        more_btn = page.locator('svg[aria-label="More options"]').first
-        if not more_btn.is_visible(timeout=5000):
-            # Try alternative selector
-            more_btn = page.locator('[aria-label="More options"]').first
-
-        more_btn.click()
+        # Click the three-dot menu (Options)
+        more_btn = page.locator('svg[aria-label="Options"]').first
+        try:
+            more_btn.wait_for(state="visible", timeout=10000)
+            more_btn.click()
+        except Exception:
+            print(f"  [?] {username} - could not find Options menu")
+            page.screenshot(path=f"screenshots/no_options_{username}.png")
+            return "error"
         page.wait_for_timeout(1500)
 
         # Click "Block" in the menu
